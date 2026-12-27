@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { filterAnalysis } from "../src/gemini.js";
+import { analyzeWithGemini, filterAnalysis } from "../src/gemini.js";
 
 const paragraphs = [
   { id: "S1-A1", text: "Originalabsatz eins" },
@@ -27,4 +27,22 @@ test("keeps only unique, verified paragraph IDs and removes statements without e
 
 test("rejects responses that are not in the expected analysis format", () => {
   assert.throws(() => filterAnalysis({ gefunden: "true", aussagen: [] }, paragraphs), /verwertbare Antwort/);
+});
+
+test("shows Google's explanation when it rejects an analysis request", async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    Response.json(
+      { error: { message: "Request contains an unsupported field." } },
+      { status: 400 },
+    );
+
+  try {
+    await assert.rejects(
+      analyzeWithGemini("test-key", "Was steht im Programm?", paragraphs),
+      /Google hat die Anfrage abgelehnt: Request contains an unsupported field\./,
+    );
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
 });

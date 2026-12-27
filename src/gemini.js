@@ -70,13 +70,28 @@ function filterAnalysis(analysis, paragraphs) {
   };
 }
 
-function apiErrorMessage(status) {
-  if (status === 400) return "Google konnte die Anfrage nicht annehmen. Prüfe das Dokument und versuche es erneut.";
+function apiErrorMessage(status, detail = "") {
+  if (status === 400) {
+    const explanation = detail.replace(/\s+/g, " ").trim().slice(0, 400);
+    return explanation
+      ? `Google hat die Anfrage abgelehnt: ${explanation}`
+      : "Google konnte die Anfrage nicht annehmen. Prüfe das Dokument und versuche es erneut.";
+  }
   if (status === 401 || status === 403) return "Google lehnt den API-Key ab. Prüfe den Key und seine Berechtigungen.";
   if (status === 404) return "Das Gemini-Modell wurde nicht gefunden.";
   if (status === 429) return "Das Gratis-Limit oder Anfragelimit ist erreicht. Warte etwas und versuche es später erneut.";
   if (status === 500 || status === 503) return "Google Gemini ist vorübergehend nicht erreichbar. Versuche es später erneut.";
   return `Fehler bei Google Gemini (HTTP ${status}). Versuche es später erneut.`;
+}
+
+async function readApiError(response) {
+  try {
+    const payload = await response.json();
+    const detail = payload?.error?.message;
+    return apiErrorMessage(response.status, typeof detail === "string" ? detail : "");
+  } catch {
+    return apiErrorMessage(response.status);
+  }
 }
 
 function sleep(milliseconds) {
@@ -127,7 +142,7 @@ export async function analyzeWithGemini(
       await sleep(20_000 * (attempt + 1));
       continue;
     }
-    if (!response.ok) throw new Error(apiErrorMessage(response.status));
+    if (!response.ok) throw new Error(await readApiError(response));
 
     let payload;
     try {
