@@ -76,29 +76,48 @@
             Textblock für Textblock.
           </p>
           <div class="intro-note"><span aria-hidden="true">✳</span> Keine Meinung. Nur Programmtext mit Fundstellen.</div>
-          <div class="intro-mascot" aria-hidden="true">
-            <svg viewBox="0 0 32 32" shape-rendering="crispEdges">
-              <rect x="9" y="5" width="14" height="2" fill="#593a2c" />
-              <rect x="7" y="7" width="18" height="11" fill="#80513a" />
-              <rect x="5" y="10" width="4" height="6" fill="#80513a" />
-              <rect x="6" y="11" width="2" height="4" fill="#d6a47a" />
-              <rect x="23" y="10" width="4" height="6" fill="#80513a" />
-              <rect x="24" y="11" width="2" height="4" fill="#d6a47a" />
-              <rect x="9" y="9" width="14" height="9" fill="#f0d7b6" />
-              <rect x="11" y="10" width="2" height="2" fill="#30271f" />
-              <rect x="19" y="10" width="2" height="2" fill="#30271f" />
-              <rect x="12" y="14" width="8" height="3" fill="#fff0d7" />
-              <rect x="14" y="14" width="4" height="2" fill="#30271f" />
-              <rect x="10" y="18" width="12" height="8" fill="#80513a" />
-              <rect x="8" y="19" width="4" height="5" fill="#80513a" />
-              <rect x="20" y="19" width="4" height="5" fill="#80513a" />
-              <rect x="11" y="25" width="4" height="3" fill="#593a2c" />
-              <rect x="18" y="25" width="4" height="3" fill="#593a2c" />
-              <rect x="22" y="17" width="2" height="2" fill="#e6bc42" />
-              <rect x="24" y="16" width="3" height="3" fill="#f5d967" />
-              <rect x="25" y="19" width="2" height="3" fill="#e6bc42" />
-              <rect x="23" y="22" width="3" height="2" fill="#f5d967" />
-            </svg>
+          <div class="mascot-widget">
+            <button
+              id="monkey-button"
+              class="intro-mascot"
+              type="button"
+              aria-label="Pixel-Affe anklicken, um Bananen zu sammeln"
+              aria-describedby="banana-count"
+            >
+              <svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="9" y="5" width="14" height="2" fill="#593a2c" />
+                <rect x="7" y="7" width="18" height="11" fill="#80513a" />
+                <rect x="5" y="10" width="4" height="6" fill="#80513a" />
+                <rect x="6" y="11" width="2" height="4" fill="#d6a47a" />
+                <rect x="23" y="10" width="4" height="6" fill="#80513a" />
+                <rect x="24" y="11" width="2" height="4" fill="#d6a47a" />
+                <rect x="9" y="9" width="14" height="9" fill="#f0d7b6" />
+                <rect x="11" y="10" width="2" height="2" fill="#30271f" />
+                <rect x="19" y="10" width="2" height="2" fill="#30271f" />
+                <rect x="12" y="14" width="8" height="3" fill="#fff0d7" />
+                <rect x="14" y="14" width="4" height="2" fill="#30271f" />
+                <rect x="10" y="18" width="12" height="8" fill="#80513a" />
+                <rect x="8" y="19" width="4" height="5" fill="#80513a" />
+                <rect x="20" y="19" width="4" height="5" fill="#80513a" />
+                <rect x="11" y="25" width="4" height="3" fill="#593a2c" />
+                <rect x="18" y="25" width="4" height="3" fill="#593a2c" />
+                <rect x="22" y="17" width="2" height="2" fill="#e6bc42" />
+                <rect x="24" y="16" width="3" height="3" fill="#f5d967" />
+                <rect x="25" y="19" width="2" height="3" fill="#e6bc42" />
+                <rect x="23" y="22" width="3" height="2" fill="#f5d967" />
+              </svg>
+            </button>
+            <div class="mascot-tools">
+              <span id="banana-count" class="banana-count" aria-live="polite">0 🍌</span>
+              <button
+                id="monkey-sound-toggle"
+                class="monkey-sound-toggle"
+                type="button"
+                aria-label="Ton ausschalten"
+                aria-pressed="true"
+                title="Ton ausschalten"
+              >♫</button>
+            </div>
           </div>
         </section>
 

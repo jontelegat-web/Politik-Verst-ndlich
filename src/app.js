@@ -43,6 +43,10 @@ const elements = {
   previewPage: document.querySelector("#preview-page"),
   previewCount: document.querySelector("#preview-count"),
   previewParagraphs: document.querySelector("#preview-paragraphs"),
+  intro: document.querySelector(".intro"),
+  monkey: document.querySelector("#monkey-button"),
+  bananaCount: document.querySelector("#banana-count"),
+  soundToggle: document.querySelector("#monkey-sound-toggle"),
 };
 
 const state = {
@@ -54,7 +58,17 @@ const state = {
   cache: new Map(),
 };
 
+let bananasCollected = 0;
+let soundEnabled = typeof window.AudioContext === "function";
+let monkeyAudioContext;
+let monkeyAnimationFrame;
+
 document.querySelector("#current-year").textContent = String(new Date().getFullYear());
+elements.soundToggle.disabled = !soundEnabled;
+if (!soundEnabled) {
+  elements.soundToggle.setAttribute("aria-label", "Ton wird von diesem Browser nicht unterstützt");
+  elements.soundToggle.title = "Ton wird von diesem Browser nicht unterstützt";
+}
 
 function showError(element, message) {
   element.textContent = message;
@@ -65,6 +79,84 @@ function clearError(element) {
   element.textContent = "";
   element.hidden = true;
 }
+
+function playMonkeySound() {
+  if (!soundEnabled) return;
+  if (!monkeyAudioContext) monkeyAudioContext = new window.AudioContext();
+  if (monkeyAudioContext.state === "suspended") {
+    void monkeyAudioContext.resume().catch(() => {
+      soundEnabled = false;
+      elements.soundToggle.disabled = true;
+      elements.soundToggle.setAttribute("aria-pressed", "false");
+      elements.soundToggle.setAttribute("aria-label", "Ton konnte nicht aktiviert werden");
+      elements.soundToggle.title = "Ton konnte nicht aktiviert werden";
+    });
+  }
+
+  const now = monkeyAudioContext.currentTime;
+  const oscillator = monkeyAudioContext.createOscillator();
+  const volume = monkeyAudioContext.createGain();
+  oscillator.type = "sine";
+  oscillator.frequency.setValueAtTime(590 + (bananasCollected % 5) * 45, now);
+  oscillator.frequency.exponentialRampToValueAtTime(980, now + 0.09);
+  volume.gain.setValueAtTime(0.0001, now);
+  volume.gain.exponentialRampToValueAtTime(0.07, now + 0.015);
+  volume.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+  oscillator.connect(volume);
+  volume.connect(monkeyAudioContext.destination);
+  oscillator.start(now);
+  oscillator.stop(now + 0.17);
+}
+
+function throwBananas() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const introBounds = elements.intro.getBoundingClientRect();
+  const monkeyBounds = elements.monkey.getBoundingClientRect();
+  const originX = monkeyBounds.left - introBounds.left + monkeyBounds.width / 2;
+  const originY = monkeyBounds.top - introBounds.top + monkeyBounds.height / 2;
+
+  for (let index = 0; index < 3; index += 1) {
+    const banana = document.createElement("span");
+    banana.className = "banana-particle";
+    banana.setAttribute("aria-hidden", "true");
+    banana.textContent = "🍌";
+    banana.style.left = `${originX}px`;
+    banana.style.top = `${originY}px`;
+    banana.style.setProperty("--banana-dx", `${Math.round((Math.random() - 0.5) * 150)}px`);
+    banana.style.setProperty("--banana-rotation", `${Math.round((Math.random() - 0.5) * 100)}deg`);
+    banana.style.setProperty("--banana-duration", `${750 + Math.round(Math.random() * 300)}ms`);
+    banana.addEventListener("animationend", () => banana.remove(), { once: true });
+    elements.intro.append(banana);
+  }
+}
+
+elements.monkey.addEventListener("click", () => {
+  bananasCollected += 1;
+  elements.bananaCount.textContent = `${bananasCollected} 🍌`;
+
+  if (monkeyAnimationFrame) cancelAnimationFrame(monkeyAnimationFrame);
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    elements.monkey.classList.remove("is-clicking");
+    monkeyAnimationFrame = requestAnimationFrame(() => {
+      elements.monkey.classList.add("is-clicking");
+      monkeyAnimationFrame = undefined;
+    });
+  }
+  playMonkeySound();
+  throwBananas();
+});
+
+elements.monkey.addEventListener("animationend", () => {
+  elements.monkey.classList.remove("is-clicking");
+});
+
+elements.soundToggle.addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  elements.soundToggle.setAttribute("aria-pressed", String(soundEnabled));
+  elements.soundToggle.setAttribute("aria-label", soundEnabled ? "Ton ausschalten" : "Ton einschalten");
+  elements.soundToggle.title = soundEnabled ? "Ton ausschalten" : "Ton einschalten";
+  elements.soundToggle.textContent = soundEnabled ? "♫" : "♪";
+});
 
 function setDocumentStatus(message, status = "") {
   elements.documentStatus.replaceChildren();
