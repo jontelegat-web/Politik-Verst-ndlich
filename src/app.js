@@ -1,4 +1,4 @@
-import { extractParagraphs } from "./pdf.js";
+import { parseExtraction } from "./extraction.js";
 import "./style.css";
 
 const questions = [
@@ -24,8 +24,10 @@ const questions = [
   },
 ];
 
+const MAX_PDF_BYTES = 4_000_000;
+
 const elements = {
-  file: document.querySelector("#pdf-file"),
+  file: document.querySelector("#program-file"),
   uploadCard: document.querySelector("#upload-card"),
   documentStatus: document.querySelector("#document-status"),
   documentError: document.querySelector("#document-error"),
@@ -35,6 +37,12 @@ const elements = {
   analysisError: document.querySelector("#analysis-error"),
   progress: document.querySelector("#progress"),
   results: document.querySelector("#results"),
+  documentPreview: document.querySelector("#document-preview"),
+  previewDocumentInfo: document.querySelector("#preview-document-info"),
+  previewSearch: document.querySelector("#preview-search"),
+  previewPage: document.querySelector("#preview-page"),
+  previewCount: document.querySelector("#preview-count"),
+  previewParagraphs: document.querySelector("#preview-paragraphs"),
 };
 
 const state = {
@@ -77,6 +85,60 @@ function refreshControls() {
   }
 }
 
+function renderParagraphPreview() {
+  const query = elements.previewSearch.value.trim().toLocaleLowerCase("de");
+  const selectedPage = Number(elements.previewPage.value);
+  const matches = state.paragraphs.filter((paragraph) => {
+    if (query) {
+      return (
+        paragraph.id.toLocaleLowerCase("de").includes(query) ||
+        paragraph.text.toLocaleLowerCase("de").includes(query)
+      );
+    }
+    return paragraph.seite === selectedPage;
+  });
+  const visible = matches.slice(0, 200);
+
+  elements.previewParagraphs.replaceChildren();
+  for (const paragraph of visible) {
+    const item = document.createElement("article");
+    item.className = "preview-paragraph";
+    const label = document.createElement("p");
+    label.className = "preview-id";
+    label.textContent = `${paragraph.id} · PDF-Seite ${paragraph.seite}`;
+    const text = document.createElement("p");
+    text.className = "preview-text";
+    text.textContent = paragraph.text;
+    item.append(label, text);
+    elements.previewParagraphs.append(item);
+  }
+
+  if (matches.length > visible.length) {
+    const limit = document.createElement("p");
+    limit.className = "preview-limit";
+    limit.textContent = `Es werden die ersten ${visible.length} von ${matches.length} Treffern angezeigt. Suche nach einer bestimmten Fundstelle, um die Auswahl einzugrenzen.`;
+    elements.previewParagraphs.append(limit);
+  }
+
+  elements.previewCount.textContent = query
+    ? `${matches.length} Treffer im gesamten Programm`
+    : `PDF-Seite ${selectedPage} · ${matches.length} Textblöcke`;
+}
+
+function showParagraphPreview(paragraphs, pageCount) {
+  elements.previewPage.replaceChildren();
+  for (let page = 1; page <= pageCount; page += 1) {
+    const option = document.createElement("option");
+    option.value = String(page);
+    option.textContent = `PDF-Seite ${page}`;
+    elements.previewPage.append(option);
+  }
+  elements.previewSearch.value = "";
+  elements.previewDocumentInfo.textContent = `${pageCount} Seiten · ${paragraphs.length} Textblöcke`;
+  elements.documentPreview.hidden = false;
+  renderParagraphPreview();
+}
+
 async function submitAnalysis(question, paragraphs) {
   let response;
   try {
@@ -103,6 +165,34 @@ async function submitAnalysis(question, paragraphs) {
     );
   }
   return result;
+}
+
+async function extractPdf(file) {
+  let response;
+  try {
+    response = await fetch("/api/extract", {
+      method: "POST",
+      headers: { "Content-Type": "application/pdf" },
+      body: file,
+    });
+  } catch {
+    throw new Error("Der Python-Extraktor ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.");
+  }
+
+  let extraction;
+  try {
+    extraction = await response.json();
+  } catch {
+    throw new Error("Der Python-Extraktor hat keine lesbare Antwort geliefert.");
+  }
+  if (!response.ok) {
+    throw new Error(
+      typeof extraction.error === "string"
+        ? extraction.error
+        : "Die PDF konnte nicht verarbeitet werden. Bitte versuche es erneut.",
+    );
+  }
+  return extraction;
 }
 
 function createQuestionButtons() {
@@ -213,7 +303,7 @@ function renderResults(question, result) {
       const details = document.createElement("details");
       details.className = "source-details";
       const summaryLabel = document.createElement("summary");
-      summaryLabel.textContent = `Originaltext ansehen · Seite ${paragraph.seite}, Absatz ${paragraph.absatz}`;
+      summaryLabel.textContent = `Originaltext ansehen · PDF-Seite ${paragraph.seite}, Textblock ${paragraph.absatz}`;
       const original = document.createElement("blockquote");
       original.textContent = paragraph.text;
       details.append(summaryLabel, original);
@@ -286,7 +376,11 @@ async function loadPdf(file) {
   clearError(elements.analysisError);
   state.paragraphs = [];
   state.fileName = "";
+  state.pageCount = 0;
   elements.results.hidden = true;
+  elements.documentPreview.hidden = true;
+  elements.previewPage.replaceChildren();
+  elements.previewParagraphs.replaceChildren();
   refreshControls();
 
   if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") {
@@ -294,28 +388,32 @@ async function loadPdf(file) {
     setDocumentStatus("Keine PDF-Datei ausgewählt");
     return;
   }
+  if (file.size > MAX_PDF_BYTES) {
+    showError(elements.documentError, "Die PDF darf höchstens 4 MB groß sein.");
+    setDocumentStatus("PDF ist zu groß");
+    return;
+  }
 
-  setDocumentStatus("PDF wird im Browser gelesen …");
+  setDocumentStatus("PDF wird mit Python verarbeitet …");
   try {
-    const paragraphs = await extractParagraphs(file, (page, total) => {
-      if (loadId === state.loadId) setDocumentStatus(`Lese Seite ${page} von ${total} …`);
-    });
+    const extraction = parseExtraction(await extractPdf(file));
     if (loadId !== state.loadId) return;
-    state.paragraphs = paragraphs;
-    state.fileName = file.name;
-    state.pageCount = Math.max(...paragraphs.map((paragraph) => paragraph.seite));
+    state.paragraphs = extraction.paragraphs;
+    state.fileName = file.name.replace(/\.pdf$/i, "");
+    state.pageCount = extraction.pageCount;
     setDocumentStatus(
-      `${file.name} · ${state.pageCount} Seiten · ${paragraphs.length} Absätze`,
+      `${state.fileName} · ${state.pageCount} Seiten · ${state.paragraphs.length} Textblöcke`,
       "ready",
     );
+    showParagraphPreview(state.paragraphs, state.pageCount);
   } catch (error) {
     if (loadId !== state.loadId) return;
     state.paragraphs = [];
     showError(
       elements.documentError,
-      error instanceof Error ? error.message : "Die PDF-Datei konnte nicht gelesen werden.",
+      error instanceof Error ? error.message : "Die PDF konnte nicht verarbeitet werden.",
     );
-    setDocumentStatus("PDF konnte nicht gelesen werden");
+    setDocumentStatus("PDF konnte nicht verarbeitet werden");
   }
   refreshControls();
 }
@@ -344,6 +442,8 @@ elements.uploadCard.addEventListener("drop", (event) => {
 elements.customQuestion.addEventListener("input", () => {
   clearError(elements.analysisError);
 });
+elements.previewSearch.addEventListener("input", renderParagraphPreview);
+elements.previewPage.addEventListener("change", renderParagraphPreview);
 elements.analyze.addEventListener("click", () => {
   const question = elements.customQuestion.value.trim();
   if (!question) {

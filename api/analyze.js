@@ -51,10 +51,10 @@ export function validateAnalysisRequest(body) {
     throw new RequestError(400, "Die Frage darf nicht leer sein und höchstens 500 Zeichen enthalten.");
   }
   if (!Array.isArray(body.paragraphs) || body.paragraphs.length === 0) {
-    throw new RequestError(400, "Das Wahlprogramm enthält keine auswertbaren Absätze.");
+    throw new RequestError(400, "Das Wahlprogramm enthält keine auswertbaren Textblöcke.");
   }
   if (body.paragraphs.length > MAX_PARAGRAPHS) {
-    throw new RequestError(413, "Das Wahlprogramm enthält zu viele Absätze für eine Anfrage.");
+    throw new RequestError(413, "Das Wahlprogramm enthält zu viele Textblöcke für eine Anfrage.");
   }
   const ids = new Set();
   let totalCharacters = 0;
@@ -69,10 +69,10 @@ export function validateAnalysisRequest(body) {
       typeof paragraph.text !== "string" ||
       !paragraph.text.trim()
     ) {
-      throw new RequestError(400, "Das Wahlprogramm enthält einen ungültigen Absatz.");
+      throw new RequestError(400, "Das Wahlprogramm enthält einen ungültigen Textblock.");
     }
     if (paragraph.text.length > MAX_PARAGRAPH_CHARACTERS || ids.has(paragraph.id)) {
-      throw new RequestError(400, "Das Wahlprogramm enthält einen ungültigen oder doppelten Absatz.");
+      throw new RequestError(400, "Das Wahlprogramm enthält einen ungültigen oder doppelten Textblock.");
     }
     ids.add(paragraph.id);
     totalCharacters += paragraph.text.length;

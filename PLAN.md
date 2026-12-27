@@ -1,5 +1,7 @@
 # Bauplan: Wahlprogramm-Analyse
 
+> Aktueller Stand: Die Website läuft mit Vite und Vercel. Beim Upload verarbeitet `api/extract.py` die PDF automatisch mit PyMuPDF; `vorbereiten.py` ist optional für lokale Markdown-/JSON-Dateien. Die ursprünglichen Streamlit-Schritte unten beschreiben den ersten Entwurf, nicht die aktuelle Webapp. Aktuelle Anleitung: `README.md`.
+
 Diese Datei ist für den Coding Agent. Lies sie ganz, bevor du Code schreibst.
 
 ## Regeln für den Agent

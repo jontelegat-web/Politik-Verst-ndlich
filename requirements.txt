@@ -1,4 +1,1 @@
-streamlit
-pymupdf
-google-genai
-python-dotenv
+pymupdf>=1.28,<2

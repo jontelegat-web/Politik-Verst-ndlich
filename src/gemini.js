@@ -2,8 +2,8 @@ const MODEL = "gemini-flash-latest";
 
 const INSTRUCTIONS = `Du analysierst ein Wahlprogramm sachlich und politisch neutral.
 - Nutze ausschließlich den gegebenen Text, kein Vorwissen.
-- Vor jedem Absatz steht seine ID in eckigen Klammern, zum Beispiel [S12-A3].
-- Gehe den gesamten Text durch und finde die Absätze, die für die Frage wichtig sind.
+- Vor jedem Textblock steht seine ID in eckigen Klammern, zum Beispiel [S12-A3].
+- Gehe den gesamten Text durch und finde die Textblöcke, die für die Frage wichtig sind.
 - Belege jede Aussage ausschließlich mit IDs, die im Text vorkommen. Erfinde keine IDs.
 - Unterscheide konkrete Maßnahmen von allgemeinen Absichtserklärungen.
 - Steht zur Frage nichts im Text, setze gefunden auf false und erkläre das in der Zusammenfassung.

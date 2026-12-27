@@ -24,7 +24,7 @@ test("rejects mismatched source paragraph IDs", () => {
         question: "Eine Frage?",
         paragraphs: [{ ...paragraphs[0], id: "S9-A9" }],
       }),
-    /ungültigen Absatz/,
+    /ungültigen Textblock/,
   );
 });
 

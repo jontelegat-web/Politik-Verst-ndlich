@@ -377,17 +377,33 @@ summary:focus-visible {
   padding: 49px 0 29px;
 }
 
-.intro::after {
+.intro-mascot {
+  position: absolute;
+  z-index: 0;
+  top: 35px;
+  right: 5%;
+  display: grid;
+  width: 130px;
+  height: 130px;
+  place-items: center;
+  pointer-events: none;
+}
+
+.intro-mascot::before {
   position: absolute;
   z-index: -1;
-  top: 63px;
-  right: 5%;
-  width: 122px;
-  height: 122px;
+  inset: 0;
   border: 1px solid #e8e6dc;
   border-radius: 50%;
   box-shadow: 0 0 0 14px #f6f5f0, 0 0 0 15px #ece9df;
   content: "";
+}
+
+.intro-mascot svg {
+  width: 95px;
+  height: 95px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 5px 1px rgb(38 45 37 / 12%));
 }
 
 .intro-eyebrow {
@@ -445,6 +461,134 @@ summary:focus-visible {
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: 0 7px 22px rgb(37 50 40 / 3%);
+}
+
+.document-preview {
+  margin-top: 17px;
+  background: #fcfbf8;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+
+.preview-summary {
+  display: flex;
+  min-height: 68px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 18px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.preview-summary::-webkit-details-marker {
+  display: none;
+}
+
+.preview-summary::after {
+  flex: 0 0 auto;
+  color: var(--green);
+  content: "+";
+  font-size: 21px;
+  font-weight: 400;
+}
+
+.document-preview[open] .preview-summary::after {
+  content: "−";
+}
+
+.preview-eyebrow {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 8px;
+}
+
+.preview-title {
+  display: block;
+  color: #344237;
+  font-family: Georgia, serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.preview-document-info {
+  color: #788177;
+  font-size: 10px;
+  text-align: right;
+}
+
+.preview-body {
+  padding: 0 18px 17px;
+}
+
+.preview-warning {
+  margin: 0 0 13px;
+  padding: 10px 12px;
+  color: #6e694f;
+  background: #f5f2e7;
+  border-radius: 6px;
+  font-size: 10px;
+  line-height: 1.65;
+}
+
+.preview-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px;
+  gap: 12px;
+}
+
+.preview-controls .field-label {
+  margin-bottom: 6px;
+}
+
+.preview-controls .text-input {
+  min-height: 39px;
+  font-size: 11px;
+}
+
+.preview-count {
+  margin: 12px 0 8px;
+  color: #748075;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.preview-paragraphs {
+  display: grid;
+  max-height: 440px;
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 3px;
+}
+
+.preview-paragraph {
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #eaebe3;
+  border-radius: 7px;
+}
+
+.preview-id {
+  margin: 0 0 5px;
+  color: #617863;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.preview-text {
+  margin: 0;
+  color: #414c43;
+  font-size: 11px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.preview-limit {
+  margin: 4px 0;
+  color: #798177;
+  font-size: 10px;
+  line-height: 1.6;
 }
 
 .panel-heading,
@@ -912,11 +1056,16 @@ summary:focus-visible {
     padding: 36px 0 22px;
   }
 
-  .intro::after {
-    top: 45px;
-    right: 5%;
-    width: 85px;
-    height: 85px;
+  .intro-mascot {
+    top: 24px;
+    right: 4%;
+    width: 90px;
+    height: 90px;
+  }
+
+  .intro-mascot svg {
+    width: 68px;
+    height: 68px;
   }
 
   .intro h1 {
@@ -946,6 +1095,33 @@ summary:focus-visible {
 @media (max-width: 420px) {
   .main-content {
     padding: 0 14px;
+  }
+
+  @media (max-width: 560px) {
+    .intro-mascot {
+      display: none;
+    }
+
+    .preview-summary {
+      padding: 12px;
+    }
+
+    .preview-title {
+      font-size: 14px;
+    }
+
+    .preview-document-info {
+      font-size: 9px;
+    }
+
+    .preview-body {
+      padding: 0 12px 12px;
+    }
+
+    .preview-controls {
+      grid-template-columns: 1fr;
+      gap: 9px;
+    }
   }
 
   .sidebar {

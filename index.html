@@ -35,13 +35,13 @@
 
         <section class="settings-section">
           <p class="eyebrow">DEIN DOKUMENT</p>
-          <label class="upload-card" for="pdf-file" id="upload-card">
+          <label class="upload-card" for="program-file" id="upload-card">
             <span class="upload-symbol" aria-hidden="true">↑</span>
             <span class="upload-title">Wahlprogramm auswählen</span>
-            <span class="upload-description">PDF von deinem Gerät · bleibt im Browser</span>
+            <span class="upload-description">PDF wird automatisch mit Python verarbeitet · max. 4 MB</span>
             <span class="upload-hint">PDF AUSWÄHLEN</span>
           </label>
-          <input id="pdf-file" class="visually-hidden" type="file" accept=".pdf,application/pdf" />
+          <input id="program-file" class="visually-hidden" type="file" accept=".pdf,application/pdf" />
           <div id="document-status" class="document-status" aria-live="polite">
             <span class="status-dot" aria-hidden="true"></span>
             <span>Noch kein Programm ausgewählt</span>
@@ -53,7 +53,7 @@
 
         <div class="sidebar-foot">
           <span class="local-lock" aria-hidden="true">◈</span>
-          <p>Das PDF bleibt in deinem Browser. Zur Analyse werden Frage und ausgelesener Text über Vercel an Google Gemini gesendet.</p>
+          <p>Die PDF wird zur Textextraktion an Vercel gesendet und dort nicht dauerhaft gespeichert. Für die Analyse gehen Text und Frage an Google Gemini.</p>
         </div>
       </aside>
 
@@ -72,10 +72,34 @@
           <p class="eyebrow intro-eyebrow">POLITIK BESSER VERSTEHEN</p>
           <h1>Was steht<br />wirklich <span>im Programm?</span></h1>
           <p class="intro-copy">
-            Stelle eine Frage an ein Wahlprogramm. Prüfe jede Antwort direkt am Originaltext —
-            Absatz für Absatz.
+            Stelle eine Frage an ein Wahlprogramm. Prüfe jede Antwort direkt am extrahierten Text —
+            Textblock für Textblock.
           </p>
           <div class="intro-note"><span aria-hidden="true">✳</span> Keine Meinung. Nur Programmtext mit Fundstellen.</div>
+          <div class="intro-mascot" aria-hidden="true">
+            <svg viewBox="0 0 32 32" shape-rendering="crispEdges">
+              <rect x="9" y="5" width="14" height="2" fill="#593a2c" />
+              <rect x="7" y="7" width="18" height="11" fill="#80513a" />
+              <rect x="5" y="10" width="4" height="6" fill="#80513a" />
+              <rect x="6" y="11" width="2" height="4" fill="#d6a47a" />
+              <rect x="23" y="10" width="4" height="6" fill="#80513a" />
+              <rect x="24" y="11" width="2" height="4" fill="#d6a47a" />
+              <rect x="9" y="9" width="14" height="9" fill="#f0d7b6" />
+              <rect x="11" y="10" width="2" height="2" fill="#30271f" />
+              <rect x="19" y="10" width="2" height="2" fill="#30271f" />
+              <rect x="12" y="14" width="8" height="3" fill="#fff0d7" />
+              <rect x="14" y="14" width="4" height="2" fill="#30271f" />
+              <rect x="10" y="18" width="12" height="8" fill="#80513a" />
+              <rect x="8" y="19" width="4" height="5" fill="#80513a" />
+              <rect x="20" y="19" width="4" height="5" fill="#80513a" />
+              <rect x="11" y="25" width="4" height="3" fill="#593a2c" />
+              <rect x="18" y="25" width="4" height="3" fill="#593a2c" />
+              <rect x="22" y="17" width="2" height="2" fill="#e6bc42" />
+              <rect x="24" y="16" width="3" height="3" fill="#f5d967" />
+              <rect x="25" y="19" width="2" height="3" fill="#e6bc42" />
+              <rect x="23" y="22" width="3" height="2" fill="#f5d967" />
+            </svg>
+          </div>
         </section>
 
         <section class="analysis-panel" aria-labelledby="question-title">
@@ -114,10 +138,46 @@
           <div id="progress" class="progress-message" role="status" aria-live="polite" hidden></div>
         </section>
 
+        <details id="document-preview" class="document-preview" hidden>
+          <summary class="preview-summary">
+            <span>
+              <span class="eyebrow preview-eyebrow">PYTHON-EXTRAKT PRÜFEN</span>
+              <span class="preview-title">Extrahierten Programmtext ansehen</span>
+            </span>
+            <span id="preview-document-info" class="preview-document-info"></span>
+          </summary>
+          <div class="preview-body">
+            <p class="preview-warning">
+              Jede ID markiert einen Textblock auf einer PDF-Seite, nicht zwingend einen gedruckten
+              Absatz. PyMuPDF übernimmt die Textzeilen ohne nachträgliche Umformulierung; die
+              Lesereihenfolge kann bei Spalten oder ungewöhnlichem Layout abweichen. Scans ohne
+              Textebene benötigen OCR. Vergleiche wichtige Stellen mit dem PDF.
+            </p>
+            <div class="preview-controls">
+              <label>
+                <span class="field-label">Text oder Fundstellen-ID suchen</span>
+                <input
+                  id="preview-search"
+                  class="text-input"
+                  type="search"
+                  placeholder="Zum Beispiel: S12-A3 oder Rente"
+                  autocomplete="off"
+                />
+              </label>
+              <label>
+                <span class="field-label">PDF-Seite</span>
+                <select id="preview-page" class="text-input"></select>
+              </label>
+            </div>
+            <p id="preview-count" class="preview-count" aria-live="polite"></p>
+            <div id="preview-paragraphs" class="preview-paragraphs"></div>
+          </div>
+        </details>
+
         <section id="results" class="results-section" aria-live="polite" hidden></section>
 
         <footer class="page-footer">
-          <span>VON EINER KI ERSTELLT · BITTE ORIGINALABSÄTZE PRÜFEN</span>
+          <span>VON EINER KI ERSTELLT · BITTE ORIGINALTEXT PRÜFEN</span>
           <span>Politik Verständlich <span id="current-year"></span></span>
         </footer>
       </main>
