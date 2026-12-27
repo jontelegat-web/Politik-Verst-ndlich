@@ -1,8 +1,6 @@
 import { extractParagraphs } from "./pdf.js";
 import "./style.css";
 
-const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
-
 const questions = [
   {
     title: "Wirtschaft & Steuern",
@@ -37,8 +35,6 @@ const elements = {
   analysisError: document.querySelector("#analysis-error"),
   progress: document.querySelector("#progress"),
   results: document.querySelector("#results"),
-  turnstile: document.querySelector("#turnstile-widget"),
-  turnstileStatus: document.querySelector("#turnstile-status"),
 };
 
 const state = {
@@ -47,8 +43,6 @@ const state = {
   pageCount: 0,
   busy: false,
   loadId: 0,
-  turnstileToken: "",
-  turnstileWidgetId: null,
   cache: new Map(),
 };
 
@@ -64,52 +58,6 @@ function clearError(element) {
   element.hidden = true;
 }
 
-function setTurnstileStatus(message) {
-  elements.turnstileStatus.textContent = message;
-}
-
-function initializeTurnstile() {
-  if (!turnstileSiteKey) {
-    setTurnstileStatus("Der Bot-Schutz ist noch nicht konfiguriert. Bitte die Website-Administratoren informieren.");
-    return;
-  }
-
-  const script = document.createElement("script");
-  script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-  script.async = true;
-  script.defer = true;
-  script.onload = () => {
-    if (!window.turnstile) {
-      setTurnstileStatus("Der Bot-Schutz konnte nicht geladen werden. Bitte lade die Seite neu.");
-      return;
-    }
-
-    state.turnstileWidgetId = window.turnstile.render(elements.turnstile, {
-      sitekey: turnstileSiteKey,
-      callback(token) {
-        state.turnstileToken = token;
-        setTurnstileStatus("Prüfung erfolgreich. Du kannst jetzt analysieren.");
-        refreshControls();
-      },
-      "expired-callback"() {
-        state.turnstileToken = "";
-        setTurnstileStatus("Die Prüfung ist abgelaufen. Bitte bestätige den Bot-Schutz erneut.");
-        refreshControls();
-      },
-      "error-callback"() {
-        state.turnstileToken = "";
-        setTurnstileStatus("Der Bot-Schutz ist nicht erreichbar. Bitte lade die Seite neu.");
-        refreshControls();
-      },
-    });
-    setTurnstileStatus("Bitte bestätige die Prüfung, um eine Analyse zu starten.");
-  };
-  script.onerror = () => {
-    setTurnstileStatus("Der Bot-Schutz konnte nicht geladen werden. Bitte lade die Seite neu.");
-  };
-  document.head.append(script);
-}
-
 function setDocumentStatus(message, status = "") {
   elements.documentStatus.replaceChildren();
   const dot = document.createElement("span");
@@ -122,20 +70,20 @@ function setDocumentStatus(message, status = "") {
 }
 
 function refreshControls() {
-  const disabled = state.busy || !state.paragraphs.length || !state.turnstileToken;
+  const disabled = state.busy || !state.paragraphs.length;
   elements.analyze.disabled = disabled;
   for (const button of elements.questionList.querySelectorAll("button")) {
     button.disabled = disabled;
   }
 }
 
-async function submitAnalysis(question, paragraphs, turnstileToken) {
+async function submitAnalysis(question, paragraphs) {
   let response;
   try {
     response = await fetch("/api/analyze", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, paragraphs, turnstileToken }),
+      body: JSON.stringify({ question, paragraphs }),
     });
   } catch {
     throw new Error("Der Analysedienst ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.");
@@ -296,11 +244,6 @@ function renderResults(question, result) {
 
 async function runAnalysis(question) {
   if (!state.paragraphs.length || !question.trim()) return;
-  if (!state.turnstileToken) {
-    showError(elements.analysisError, "Bestätige zuerst den Bot-Schutz.");
-    return;
-  }
-  const turnstileToken = state.turnstileToken;
 
   clearError(elements.analysisError);
   elements.results.hidden = true;
@@ -319,7 +262,7 @@ async function runAnalysis(question) {
     const cacheKey = `${await hashDocument(state.paragraphs)}\n${question.trim()}`;
     let result = state.cache.get(cacheKey);
     if (!result) {
-      result = await submitAnalysis(question.trim(), state.paragraphs, turnstileToken);
+      result = await submitAnalysis(question.trim(), state.paragraphs);
       state.cache.set(cacheKey, result);
     }
     renderResults(question.trim(), result);
@@ -331,11 +274,6 @@ async function runAnalysis(question) {
   } finally {
     state.busy = false;
     elements.progress.hidden = true;
-    state.turnstileToken = "";
-    if (state.turnstileWidgetId !== null && window.turnstile) {
-      window.turnstile.reset(state.turnstileWidgetId);
-    }
-    setTurnstileStatus("Bitte bestätige die Prüfung für deine nächste Anfrage erneut.");
     refreshControls();
   }
 }
@@ -417,5 +355,4 @@ elements.analyze.addEventListener("click", () => {
 });
 
 createQuestionButtons();
-initializeTurnstile();
 refreshControls();

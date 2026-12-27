@@ -201,20 +201,6 @@ summary:focus-visible {
   margin: 0;
 }
 
-.access-status {
-  min-height: 31px;
-  margin: 11px 0 0;
-}
-
-.turnstile-widget {
-  min-height: 0;
-  overflow: hidden;
-}
-
-.turnstile-widget:empty {
-  min-height: 0;
-}
-
 .upload-card {
   display: flex;
   flex-direction: column;
@@ -868,9 +854,7 @@ summary:focus-visible {
     margin-bottom: 2px;
   }
 
-  .settings-section:first-of-type .server-key-card,
-  .settings-section:first-of-type .access-status,
-  .settings-section:first-of-type .turnstile-widget {
+  .settings-section:first-of-type .server-key-card {
     grid-column: 1 / -1;
   }
 

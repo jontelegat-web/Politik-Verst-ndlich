@@ -11,25 +11,18 @@ test("accepts a same-site analysis request with well-formed paragraph references
   const request = validateAnalysisRequest({
     question: "Was steht im Programm?",
     paragraphs,
-    turnstileToken: "verified-token",
   });
 
   assert.equal(request.question, "Was steht im Programm?");
   assert.equal(request.paragraphs[0].id, "S1-A1");
-  assert.equal(request.turnstileToken, "verified-token");
 });
 
-test("rejects missing bot verification and mismatched source paragraph IDs", () => {
-  assert.throws(
-    () => validateAnalysisRequest({ question: "Eine Frage?", paragraphs, turnstileToken: "" }),
-    /Bot-Prüfung fehlt/,
-  );
+test("rejects mismatched source paragraph IDs", () => {
   assert.throws(
     () =>
       validateAnalysisRequest({
         question: "Eine Frage?",
         paragraphs: [{ ...paragraphs[0], id: "S9-A9" }],
-        turnstileToken: "verified-token",
       }),
     /ungültigen Absatz/,
   );
@@ -52,29 +45,23 @@ test("only permits localhost origins outside production", () => {
   assert.equal(isAllowedOrigin("http://localhost:3000", { NODE_ENV: "production" }), false);
 });
 
-test("validates the Turnstile token before forwarding a request with the server-side Gemini key", async () => {
+test("forwards a validated request to Gemini using only the server-side API key", async () => {
   const previousFetch = globalThis.fetch;
   const originalEnvironment = Object.fromEntries(
-    ["GEMINI_API_KEY", "TURNSTILE_SECRET_KEY", "VERCEL_PROJECT_PRODUCTION_URL", "NODE_ENV"].map(
-      (name) => [name, process.env[name]],
-    ),
+    ["GEMINI_API_KEY", "VERCEL_PROJECT_PRODUCTION_URL", "NODE_ENV"].map((name) => [
+      name,
+      process.env[name],
+    ]),
   );
   const requests = [];
   const environment = {
     GEMINI_API_KEY: "test-gemini-key",
-    TURNSTILE_SECRET_KEY: "test-turnstile-secret",
     VERCEL_PROJECT_PRODUCTION_URL: "politik-verstaendlich.vercel.app",
     NODE_ENV: "production",
   };
   Object.assign(process.env, environment);
   globalThis.fetch = async (url, options) => {
     requests.push({ url: String(url), options });
-    if (String(url).includes("siteverify")) {
-      return Response.json({
-        success: true,
-        hostname: "politik-verstaendlich.vercel.app",
-      });
-    }
     return Response.json({
       candidates: [
         {
@@ -104,7 +91,6 @@ test("validates the Turnstile token before forwarding a request with the server-
       body: {
         question: "Was steht im Programm?",
         paragraphs,
-        turnstileToken: "valid-test-token",
       },
     };
     const response = {
@@ -121,12 +107,11 @@ test("validates the Turnstile token before forwarding a request with the server-
 
     assert.equal(response.statusCode, 200);
     assert.equal(response.headers["Cache-Control"], "no-store");
-    assert.equal(requests.length, 2);
-    assert.match(requests[0].url, /siteverify/);
-    assert.equal(requests[1].options.headers["x-goog-api-key"], "test-gemini-key");
+    assert.equal(requests.length, 1);
+    assert.match(requests[0].url, /generativelanguage\.googleapis\.com/);
+    assert.equal(requests[0].options.headers["x-goog-api-key"], "test-gemini-key");
     assert.deepEqual(response.body.aussagen[0].absatz_ids, ["S1-A1"]);
     assert.equal(JSON.stringify(response.body).includes("test-gemini-key"), false);
-    assert.equal(JSON.stringify(response.body).includes("test-turnstile-secret"), false);
   } finally {
     globalThis.fetch = previousFetch;
     for (const [name, value] of Object.entries(originalEnvironment)) {

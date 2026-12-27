@@ -56,14 +56,6 @@ export function validateAnalysisRequest(body) {
   if (body.paragraphs.length > MAX_PARAGRAPHS) {
     throw new RequestError(413, "Das Wahlprogramm enthält zu viele Absätze für eine Anfrage.");
   }
-  if (
-    typeof body.turnstileToken !== "string" ||
-    !body.turnstileToken.trim() ||
-    body.turnstileToken.length > 2048
-  ) {
-    throw new RequestError(400, "Die Bot-Prüfung fehlt oder ist abgelaufen. Bitte bestätige sie erneut.");
-  }
-
   const ids = new Set();
   let totalCharacters = 0;
   for (const paragraph of body.paragraphs) {
@@ -92,7 +84,6 @@ export function validateAnalysisRequest(body) {
   return {
     question: body.question.trim(),
     paragraphs: body.paragraphs,
-    turnstileToken: body.turnstileToken,
   };
 }
 
@@ -130,33 +121,6 @@ function parseJson(bytes) {
   }
 }
 
-async function verifyTurnstile(token, expectedHostname, secret) {
-  const form = new URLSearchParams({ secret, response: token });
-  let response;
-  try {
-    response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: form,
-    });
-  } catch {
-    throw new RequestError(503, "Der Bot-Schutz ist vorübergehend nicht erreichbar.");
-  }
-  if (!response.ok) {
-    throw new RequestError(503, "Der Bot-Schutz ist vorübergehend nicht erreichbar.");
-  }
-
-  let verification;
-  try {
-    verification = await response.json();
-  } catch {
-    throw new RequestError(503, "Der Bot-Schutz hat keine gültige Antwort geliefert.");
-  }
-  if (!verification.success || verification.hostname?.toLowerCase() !== expectedHostname) {
-    throw new RequestError(403, "Die Bot-Prüfung ist fehlgeschlagen. Bitte bestätige sie erneut.");
-  }
-}
-
 function sendJson(response, status, body) {
   response.statusCode = status;
   response.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -177,15 +141,13 @@ export default async function handler(request, response) {
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
-  const turnstileSecret = process.env.TURNSTILE_SECRET_KEY;
-  if (!apiKey || !turnstileSecret) {
+  if (!apiKey) {
     sendJson(response, 503, { error: "Der Analysedienst ist noch nicht vollständig eingerichtet." });
     return;
   }
 
   try {
     const input = validateAnalysisRequest(await readJsonBody(request));
-    await verifyTurnstile(input.turnstileToken, hostname(request.headers.origin), turnstileSecret);
     const result = await analyzeWithGemini(
       apiKey,
       input.question,
