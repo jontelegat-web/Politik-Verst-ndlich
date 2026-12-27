@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { filterAnalysis } from "../src/gemini.js";
+
+const paragraphs = [
+  { id: "S1-A1", text: "Originalabsatz eins" },
+  { id: "S1-A2", text: "Originalabsatz zwei" },
+];
+
+test("keeps only unique, verified paragraph IDs and removes statements without evidence", () => {
+  const result = filterAnalysis(
+    {
+      gefunden: true,
+      zusammenfassung: "Das steht im Programm.",
+      aussagen: [
+        { aussage: "Eine belegte Aussage", absatz_ids: ["[S1-A1]", "S1-A1", "S9-A7"] },
+        { aussage: "Eine erfundene Fundstelle", absatz_ids: ["S9-A7"] },
+      ],
+    },
+    paragraphs,
+  );
+
+  assert.deepEqual(result.aussagen, [{ aussage: "Eine belegte Aussage", absatz_ids: ["S1-A1"] }]);
+  assert.equal(result.verworfen, 1);
+});
+
+test("rejects responses that are not in the expected analysis format", () => {
+  assert.throws(() => filterAnalysis({ gefunden: "true", aussagen: [] }, paragraphs), /verwertbare Antwort/);
+});
