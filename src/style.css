@@ -355,21 +355,158 @@ summary:focus-visible {
   margin: 0;
 }
 
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
 .github-link {
+  padding: 0;
   color: #657067;
+  background: none;
+  border: 0;
   font-size: 11px;
   text-decoration: none;
 }
 
-.github-link:hover {
+.github-link:hover,
+.about-button:hover {
   color: var(--green-dark);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 
+.about-button {
+  cursor: pointer;
+}
+
 .github-link span {
   margin-left: 4px;
   color: var(--green);
+}
+
+.about-dialog {
+  width: min(680px, calc(100% - 32px));
+  max-height: min(88vh, 850px);
+  padding: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: #fcfbf8;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 24px 80px rgb(29 41 35 / 24%);
+}
+
+.about-dialog::backdrop {
+  background: rgb(20 30 24 / 58%);
+  backdrop-filter: blur(3px);
+}
+
+.about-dialog-header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 26px 12px;
+  background: #fcfbf8;
+  border-bottom: 1px solid var(--line);
+}
+
+.about-dialog-header .eyebrow {
+  margin: 0;
+}
+
+.about-close {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  padding: 0;
+  color: var(--ink-soft);
+  background: #f0f1ea;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.about-close:hover {
+  color: var(--ink);
+  background: #e7eae1;
+}
+
+.about-dialog-content {
+  max-height: calc(min(88vh, 850px) - 70px);
+  padding: 26px;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+.about-dialog-content h2 {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: clamp(25px, 5vw, 34px);
+  line-height: 1.2;
+  letter-spacing: -0.8px;
+}
+
+.about-dialog-content h3 {
+  margin: 28px 0 10px;
+  font-family: Georgia, serif;
+  font-size: 19px;
+  line-height: 1.35;
+}
+
+.about-dialog-content p {
+  color: #5e6b61;
+}
+
+.about-dialog-content .about-byline {
+  margin: 12px 0 17px;
+  color: var(--green-dark);
+}
+
+.about-dialog-content .about-byline strong {
+  color: var(--ink);
+}
+
+.about-tech-list,
+.about-steps {
+  display: grid;
+  gap: 10px;
+  padding-left: 22px;
+}
+
+.about-tech-list li,
+.about-steps li {
+  padding-left: 4px;
+  color: #5e6b61;
+}
+
+.about-tech-list strong,
+.about-steps strong {
+  color: var(--ink);
+}
+
+.about-prompt {
+  margin-top: 26px;
+  padding: 16px 18px;
+  background: #f0f1ea;
+  border: 1px solid #e5e7dd;
+  border-radius: 9px;
+}
+
+.about-prompt .eyebrow {
+  margin-bottom: 8px;
+}
+
+.about-prompt p:last-child {
+  margin: 0;
 }
 
 .intro {
@@ -1163,6 +1300,10 @@ summary:focus-visible {
     font-size: 8px;
   }
 
+  .topbar-actions {
+    gap: 12px;
+  }
+
   .github-link {
     font-size: 10px;
   }
@@ -1281,6 +1422,10 @@ summary:focus-visible {
 
   .topbar-label {
     letter-spacing: 0.7px;
+  }
+
+  .topbar-actions {
+    gap: 8px;
   }
 
   .github-link {

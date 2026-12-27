@@ -47,6 +47,9 @@ const elements = {
   monkey: document.querySelector("#monkey-button"),
   bananaCount: document.querySelector("#banana-count"),
   soundToggle: document.querySelector("#monkey-sound-toggle"),
+  aboutButton: document.querySelector("#about-button"),
+  aboutDialog: document.querySelector("#about-dialog"),
+  aboutClose: document.querySelector("#about-close"),
 };
 
 const state = {
@@ -64,6 +67,11 @@ let monkeyAudioContext;
 let monkeyAnimationFrame;
 
 document.querySelector("#current-year").textContent = String(new Date().getFullYear());
+elements.aboutButton.addEventListener("click", () => elements.aboutDialog.showModal());
+elements.aboutClose.addEventListener("click", () => elements.aboutDialog.close());
+elements.aboutDialog.addEventListener("click", (event) => {
+  if (event.target === elements.aboutDialog) elements.aboutDialog.close();
+});
 elements.soundToggle.disabled = !soundEnabled;
 if (!soundEnabled) {
   elements.soundToggle.setAttribute("aria-label", "Ton wird von diesem Browser nicht unterstützt");

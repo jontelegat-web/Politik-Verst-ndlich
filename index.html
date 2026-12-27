@@ -60,12 +60,17 @@
       <main class="main-content">
         <header class="topbar">
           <div class="topbar-label"><span class="live-dot"></span> WAHLPROGRAMME, KLARER GESEHEN</div>
-          <a
-            class="github-link"
-            href="https://github.com/jontelegat-web/Politik-Verst-ndlich"
-            target="_blank"
-            rel="noreferrer"
-          >Projekt auf GitHub <span aria-hidden="true">↗</span></a>
+          <div class="topbar-actions">
+            <button id="about-button" class="github-link about-button" type="button" aria-haspopup="dialog">
+              Über &amp; Nachbauen
+            </button>
+            <a
+              class="github-link"
+              href="https://github.com/jontelegat-web/Politik-Verst-ndlich"
+              target="_blank"
+              rel="noreferrer"
+            >Projekt auf GitHub <span aria-hidden="true">↗</span></a>
+          </div>
         </header>
 
         <section class="intro">
@@ -201,6 +206,81 @@
         </footer>
       </main>
     </div>
+    <dialog id="about-dialog" class="about-dialog" aria-labelledby="about-title">
+      <div class="about-dialog-header">
+        <p class="eyebrow">ÜBER DIESE WEBSITE</p>
+        <button id="about-close" class="about-close" type="button" aria-label="Fenster schließen">×</button>
+      </div>
+      <div class="about-dialog-content">
+        <h2 id="about-title">Von der Idee zur fertigen Website</h2>
+        <p class="about-byline">Konzept und Umsetzung: <strong>Jonte Legat</strong></p>
+        <p>
+          Politik Verständlich macht Wahlprogramme durchsuchbar und überprüfbar: Ein Python-Dienst
+          extrahiert Textblöcke aus einer PDF, und Google Gemini beantwortet Fragen dazu mit
+          überprüfbaren Fundstellen. Die Oberfläche zeigt die Originalstellen, damit du Antworten
+          selbst im Programm nachlesen kannst.
+        </p>
+
+        <h3>So ist die App aufgebaut</h3>
+        <ul class="about-tech-list">
+          <li><strong>Frontend:</strong> HTML, CSS und JavaScript mit Vite.</li>
+          <li><strong>PDF-Text:</strong> eine Python-Funktion auf Vercel nutzt PyMuPDF und versieht Textblöcke mit Seiten- und Fundstellen-IDs.</li>
+          <li><strong>Antworten:</strong> eine Vercel-Serverfunktion sendet Frage und extrahierten Text an Gemini. Der geheime API-Key bleibt auf dem Server.</li>
+          <li><strong>Prüfbarkeit:</strong> Antworten verweisen auf Textblöcke aus dem PDF; die Website ersetzt nicht die Prüfung des Originals.</li>
+        </ul>
+
+        <h3>Schritt für Schritt mit einem Coding-Agenten nachbauen</h3>
+        <ol class="about-steps">
+          <li>
+            <strong>Idee und Grenzen festlegen.</strong>
+            Beschreibe, für wen die Website ist, welches Problem sie löst und was ausdrücklich nicht
+             passieren soll. Teile Anforderungen in Oberfläche, Datenfluss, Sicherheit und Tests auf.
+          </li>
+          <li>
+            <strong>Das Projekt untersuchen lassen.</strong>
+            Gib dem Agenten das Repository und bitte ihn zuerst, vorhandene Dateien, Frameworks,
+            Einstiegspunkte und Tests zu erklären. Lass ihn offene Fragen nennen, bevor er umbaut.
+          </li>
+          <li>
+            <strong>Eine kleine erste Version planen.</strong>
+            Bitte um einen knappen Plan für eine einzelne Kernfunktion. Entscheide dich zuerst für
+            die wichtigsten Ansichten und Zustände, etwa Start, Laden, Erfolg und Fehler.
+          </li>
+          <li>
+            <strong>Oberfläche und Verhalten umsetzen.</strong>
+            Lass den Agenten die Seite in kleinen, überprüfbaren Änderungen bauen. Beschreibe
+            gewünschte Texte, Bedienung per Tastatur, mobile Darstellung und Fehlermeldungen.
+          </li>
+          <li>
+            <strong>Daten und Geheimnisse sicher behandeln.</strong>
+            Schicke geheime Schlüssel nie an den Browser. Nutze serverseitige Endpunkte,
+            Umgebungsvariablen und sinnvolle Größen- und Eingabegrenzen; erkläre transparent, wohin
+            Nutzerdaten gesendet werden.
+          </li>
+          <li>
+            <strong>Tests ausführen und verbessern.</strong>
+            Bitte den Agenten, passende Tests zu ergänzen, dann Tests und Produktions-Build wirklich
+            auszuführen. Prüfe die Ergebnisse selbst und teste die Oberfläche auch auf kleinen
+            Bildschirmen.
+          </li>
+          <li>
+            <strong>Veröffentlichen und kontrollieren.</strong>
+            Verbinde das Repository mit einem Hosting-Anbieter, trage Geheimnisse dort als
+            Umgebungsvariablen ein und prüfe nach dem Deployment die wichtigsten Abläufe und Logs.
+          </li>
+        </ol>
+        <div class="about-prompt">
+          <p class="eyebrow">BEISPIEL-PROMPT</p>
+          <p>
+            „Untersuche zuerst mein bestehendes Projekt und fasse Architektur und Tests zusammen.
+            Baue danach eine barrierearme, mobil nutzbare Website für [deine Idee]. Arbeite in
+            kleinen Änderungen, halte Geheimnisse serverseitig, ergänze passende Tests und führe
+            Tests sowie Produktions-Build aus. Nenne mir offene Fragen und alle nicht bestandenen
+            Prüfungen ehrlich.“
+          </p>
+        </div>
+      </div>
+    </dialog>
     <script type="module" src="/src/app.js"></script>
   </body>
 </html>
