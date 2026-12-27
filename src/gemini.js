@@ -71,8 +71,8 @@ function filterAnalysis(analysis, paragraphs) {
 }
 
 function apiErrorMessage(status, detail = "") {
+  const explanation = detail.replace(/\s+/g, " ").trim().slice(0, 400);
   if (status === 400) {
-    const explanation = detail.replace(/\s+/g, " ").trim().slice(0, 400);
     return explanation
       ? `Google hat die Anfrage abgelehnt: ${explanation}`
       : "Google konnte die Anfrage nicht annehmen. Prüfe das Dokument und versuche es erneut.";
@@ -80,7 +80,11 @@ function apiErrorMessage(status, detail = "") {
   if (status === 401 || status === 403) return "Google lehnt den API-Key ab. Prüfe den Key und seine Berechtigungen.";
   if (status === 404) return "Das Gemini-Modell wurde nicht gefunden.";
   if (status === 429) return "Das Gratis-Limit oder Anfragelimit ist erreicht. Warte etwas und versuche es später erneut.";
-  if (status === 500 || status === 503) return "Google Gemini ist vorübergehend nicht erreichbar. Versuche es später erneut.";
+  if (status === 500 || status === 503) {
+    return explanation
+      ? `Google Gemini meldet HTTP ${status}: ${explanation}`
+      : `Google Gemini antwortet mit HTTP ${status}.`;
+  }
   return `Fehler bei Google Gemini (HTTP ${status}). Versuche es später erneut.`;
 }
 
@@ -92,10 +96,6 @@ async function readApiError(response) {
   } catch {
     return apiErrorMessage(response.status);
   }
-}
-
-function sleep(milliseconds) {
-  return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
 export async function analyzeWithGemini(
@@ -120,49 +120,41 @@ export async function analyzeWithGemini(
     },
   };
 
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    let response;
-    try {
-      response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey,
-          },
-          body: JSON.stringify(body),
+  let response;
+  try {
+    response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
         },
-      );
-    } catch {
-      throw new Error("Google Gemini ist nicht erreichbar. Prüfe deine Internetverbindung.");
-    }
-
-    if ([429, 500, 503].includes(response.status) && attempt < 2) {
-      await sleep(20_000 * (attempt + 1));
-      continue;
-    }
-    if (!response.ok) throw new Error(await readApiError(response));
-
-    let payload;
-    try {
-      payload = await response.json();
-    } catch {
-      throw new Error("Google Gemini hat keine lesbare Antwort geliefert.");
-    }
-    const text = payload.candidates?.[0]?.content?.parts?.find((part) => part.text)?.text;
-    if (!text) throw new Error("Die KI hat keine verwertbare Antwort geliefert. Versuche es noch einmal.");
-
-    let analysis;
-    try {
-      analysis = JSON.parse(text);
-    } catch {
-      throw new Error("Die KI-Antwort ließ sich nicht auslesen. Versuche es noch einmal.");
-    }
-    return filterAnalysis(analysis, paragraphs);
+        body: JSON.stringify(body),
+      },
+    );
+  } catch {
+    throw new Error("Google Gemini ist nicht erreichbar. Prüfe deine Internetverbindung.");
   }
 
-  throw new Error("Google Gemini ist nicht erreichbar. Versuche es später erneut.");
+  if (!response.ok) throw new Error(await readApiError(response));
+
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error("Google Gemini hat keine lesbare Antwort geliefert.");
+  }
+  const text = payload.candidates?.[0]?.content?.parts?.find((part) => part.text)?.text;
+  if (!text) throw new Error("Die KI hat keine verwertbare Antwort geliefert. Versuche es noch einmal.");
+
+  let analysis;
+  try {
+    analysis = JSON.parse(text);
+  } catch {
+    throw new Error("Die KI-Antwort ließ sich nicht auslesen. Versuche es noch einmal.");
+  }
+  return filterAnalysis(analysis, paragraphs);
 }
 
 export { filterAnalysis };

@@ -46,3 +46,25 @@ test("shows Google's explanation when it rejects an analysis request", async () 
     globalThis.fetch = previousFetch;
   }
 });
+
+test("surfaces transient Gemini errors without waiting through repeated retries", async () => {
+  const previousFetch = globalThis.fetch;
+  let requests = 0;
+  globalThis.fetch = async () => {
+    requests += 1;
+    return Response.json(
+      { error: { message: "Backend overloaded." } },
+      { status: 503 },
+    );
+  };
+
+  try {
+    await assert.rejects(
+      analyzeWithGemini("test-key", "Was steht im Programm?", paragraphs),
+      /Google Gemini meldet HTTP 503: Backend overloaded\./,
+    );
+    assert.equal(requests, 1);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
